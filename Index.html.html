@@ -3,21 +3,107 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ระบบกรองข้อมูลตามแท็ก</title>
+  <title>คลังข้อมูลแยกตามแท็ก</title>
   <style>
-    body { font-family: sans-serif; max-width: 800px; margin: 20px auto; padding: 0 15px; }
-    .tag-btn { margin: 4px; padding: 6px 12px; cursor: pointer; border: 1px solid #ccc; border-radius: 4px; background: #f9f9f9; }
-    .tag-btn.active { background: #007bff; color: white; border-color: #007bff; }
-    .card { border: 1px solid #ddd; padding: 15px; margin-top: 10px; border-radius: 6px; }
-    .badge { background: #eee; padding: 3px 8px; font-size: 12px; border-radius: 12px; margin-right: 5px; }
+    body { font-family: sans-serif; max-width: 900px; margin: 20px auto; padding: 0 15px; background: #f8f9fa; color: #333; }
+    .controls { background: #fff; padding: 15px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); margin-bottom: 20px; }
+    .search-box { width: 100%; padding: 10px; font-size: 16px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; margin-bottom: 12px; }
+    .tag-container { display: flex; flex-wrap: wrap; gap: 8px; }
+    .tag-btn { padding: 6px 14px; cursor: pointer; border: 1px solid #ddd; border-radius: 20px; background: #fff; font-size: 14px; transition: 0.2s; }
+    .tag-btn:hover { background: #f0f0f0; }
+    .tag-btn.active { background: #007bff; color: #fff; border-color: #007bff; }
+    .status-bar { margin-bottom: 10px; font-size: 14px; color: #666; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 15px; }
+    .card { background: #fff; border: 1px solid #eaeaea; padding: 16px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.03); }
+    .card h3 { margin: 0 0 8px 0; font-size: 18px; }
+    .card p { margin: 0 0 12px 0; font-size: 14px; color: #555; line-height: 1.4; }
+    .badge { display: inline-block; background: #eef2f7; color: #3b5998; padding: 3px 8px; border-radius: 4px; font-size: 12px; margin-right: 5px; margin-bottom: 4px; }
   </style>
 </head>
 <body>
 
-  <h2>ค้นหาข้อมูลตามแท็ก</h2>
-  <div id="tag-filters"></div>
-  <div id="content-list"></div>
+  <h2>คลังข้อมูลแยกตามหมวดหมู่</h2>
 
-  <script src="script.js"></script>
+  <div class="controls">
+    <input type="text" id="search-input" class="search-box" placeholder="พิมพ์คำค้นหาชื่อเรื่อง หรือรายละเอียด..." oninput="applyFilters()">
+    <div id="tag-container" class="tag-container"></div>
+  </div>
+
+  <div id="status-bar" class="status-bar">กำลังโหลดข้อมูล...</div>
+  <div id="content-list" class="grid"></div>
+
+  <script>
+    let allItems = [];
+    let currentTag = 'all';
+
+    // ดึงข้อมูลจากไฟล์ data.json
+    fetch('data.json')
+      .then(response => response.json())
+      .then(data => {
+        allItems = data;
+        generateTagButtons(allItems);
+        applyFilters();
+      })
+      .catch(error => {
+        document.getElementById('status-bar').innerText = 'ไม่พบไฟล์ data.json หรือเปิดไฟล์โดยตรงไม่ได้ (ต้องรันผ่าน GitHub Pages หรือ Live Server)';
+      });
+
+    // สร้างปุ่มแท็กอัตโนมัติจากข้อมูลทั้งหมด
+    function generateTagButtons(items) {
+      const tagSet = new Set();
+      items.forEach(item => {
+        if (item.tags) item.tags.forEach(tag => tagSet.add(tag));
+      });
+
+      const container = document.getElementById('tag-container');
+      let buttonsHTML = `<button class="tag-btn active" onclick="selectTag('all', this)">ทั้งหมด</button>`;
+      
+      tagSet.forEach(tag => {
+        buttonsHTML += `<button class="tag-btn" onclick="selectTag('${tag}', this)">#${tag}</button>`;
+      });
+      
+      container.innerHTML = buttonsHTML;
+    }
+
+    // เมื่อกดเลือกปุ่มแท็ก
+    function selectTag(tag, btnElement) {
+      currentTag = tag;
+      document.querySelectorAll('.tag-btn').forEach(btn => btn.classList.remove('active'));
+      btnElement.classList.add('active');
+      applyFilters();
+    }
+
+    // กรองข้อมูลทั้งจากแท็กและช่องค้นหา
+    function applyFilters() {
+      const keyword = document.getElementById('search-input').value.toLowerCase();
+      
+      const filtered = allItems.filter(item => {
+        const matchTag = (currentTag === 'all') || (item.tags && item.tags.includes(currentTag));
+        const matchText = item.title.toLowerCase().includes(keyword) || item.desc.toLowerCase().includes(keyword);
+        return matchTag && matchText;
+      });
+
+      renderItems(filtered);
+    }
+
+    // แสดงผลการ์ดข้อมูล
+    function renderItems(data) {
+      const container = document.getElementById('content-list');
+      document.getElementById('status-bar').innerText = `แสดงผล ${data.length} จากทั้งหมด ${allItems.length} รายการ`;
+      
+      if (data.length === 0) {
+        container.innerHTML = '<p>ไม่พบข้อมูลที่ตรงกับเงื่อนไข</p>';
+        return;
+      }
+
+      container.innerHTML = data.map(item => `
+        <div class="card">
+          <h3>${item.title}</h3>
+          <p>${item.desc}</p>
+          <div>${(item.tags || []).map(t => `<span class="badge">#${t}</span>`).join('')}</div>
+        </div>
+      `).join('');
+    }
+  </script>
 </body>
 </html>
