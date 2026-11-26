@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ระบบกรองข้อมูลตามแท็ก</title>
+  <style>
+    body { font-family: sans-serif; max-width: 800px; margin: 20px auto; padding: 0 15px; }
+    .tag-btn { margin: 4px; padding: 6px 12px; cursor: pointer; border: 1px solid #ccc; border-radius: 4px; background: #f9f9f9; }
+    .tag-btn.active { background: #007bff; color: white; border-color: #007bff; }
+    .card { border: 1px solid #ddd; padding: 15px; margin-top: 10px; border-radius: 6px; }
+    .badge { background: #eee; padding: 3px 8px; font-size: 12px; border-radius: 12px; margin-right: 5px; }
+  </style>
+</head>
+<body>
+
+  <h2>ค้นหาข้อมูลตามแท็ก</h2>
+  <div id="tag-filters"></div>
+  <div id="content-list"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
